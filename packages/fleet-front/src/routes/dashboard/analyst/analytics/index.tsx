@@ -3,7 +3,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { BellIcon, CalendarClockIcon } from "lucide-react";
 import * as v from "valibot";
 import { ExpensesDonutChart } from "@/components/dashboard/ExpensesDonutChart";
-import { FleetAlertsCard } from "@/components/dashboard/FleetAlertsCard";
 import { FleetPerformanceChart } from "@/components/dashboard/FleetPerformanceChart";
 import { KpiCards } from "@/components/dashboard/KpiCards";
 import { VehicleLeaderboard } from "@/components/dashboard/VehicleLeaderboard";
@@ -251,23 +250,19 @@ function RouteComponent() {
 					endDate={endDate}
 				/>
 
-				{/* Vehicle Leaderboard + Fleet Alerts */}
-				<div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-					<VehicleLeaderboard
-						period={period}
-						startDate={startDate}
-						endDate={endDate}
-						className="xl:col-span-7"
-					/>
-					<FleetAlertsCard className="xl:col-span-5" />
-				</div>
-
 				{/* Expenses by Category Donut Chart */}
 				<ExpensesDonutChart
 					period={period}
 					startDate={startDate}
 					endDate={endDate}
 					periodLabel={activePeriodLabel}
+				/>
+
+				{/* Vehicle Leaderboard */}
+				<VehicleLeaderboard
+					period={period}
+					startDate={startDate}
+					endDate={endDate}
 				/>
 			</div>
 		</div>
