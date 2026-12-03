@@ -16,6 +16,7 @@ from fleet_backend.common import (
     rpc_response,
     serialize_vehicle_row,
     sum_amount,
+    to_iso_datetime,
     vehicle_period_bounds,
     vehicle_period_start,
 )
@@ -433,4 +434,182 @@ def orpc_vehicle_roi_stats(user):
         "roiPercentage": roi_percentage,
         "revenuePercentage": revenue_percentage,
         "expensePercentage": expense_percentage,
+    })
+
+
+@app.post("/orpc/analyst/analytics/vehicle/ledger")
+@app.post("/api/orpc/analyst/analytics/vehicle/ledger")
+@require_auth({"analyst"})
+def orpc_vehicle_ledger(user):
+    payload = rpc_payload()
+    vehicle_id = payload.get("vehicleId")
+    if not vehicle_id:
+        return rpc_response({"message": "vehicleId is required"}, 400)
+
+    offset = max(int(payload.get("offset", 0)), 0)
+    limit = min(max(int(payload.get("limit", 20)), 1), 10000)
+    period = payload.get("period", "all_time")
+    start_date_str = payload.get("startDate")
+    end_date_str = payload.get("endDate")
+    if period not in VEHICLE_PERIODS:
+        return rpc_response({"message": "Invalid period"}, 400)
+
+    entry_type = payload.get("type", "all")
+    driver_id = payload.get("driverId")
+    driver_search = payload.get("driverSearch")
+    category_id = payload.get("categoryId")
+    category_search = payload.get("categorySearch")
+    search = payload.get("search")
+    sort_by = payload.get("sortBy", "transactionDate")
+    sort_order = str(payload.get("sortOrder", "desc")).lower()
+
+    where_clauses: list[str] = ["i.vehicle_id = ?"]
+    where_params: list[Any] = [vehicle_id]
+
+    current_start, current_end, _, _ = period_date_bounds(period, start_date_str, end_date_str)
+    if current_start is not None:
+        where_clauses.append("SUBSTR(i.transaction_date, 1, 10) >= ?")
+        where_params.append(current_start)
+    if current_end is not None:
+        where_clauses.append("SUBSTR(i.transaction_date, 1, 10) <= ?")
+        where_params.append(current_end)
+
+    if entry_type in ("credit", "debit"):
+        where_clauses.append("i.type = ?")
+        where_params.append(entry_type)
+
+    if driver_id:
+        where_clauses.append("j.driver_id = ?")
+        where_params.append(driver_id)
+    elif driver_search:
+        where_clauses.append("LOWER(COALESCE(d.name, '')) LIKE ?")
+        where_params.append(f"%{str(driver_search).strip().lower()}%")
+
+    if category_id:
+        where_clauses.append("i.expense_category_id = ?")
+        where_params.append(category_id)
+    elif category_search:
+        where_clauses.append("LOWER(COALESCE(c.name, '')) LIKE ?")
+        where_params.append(f"%{str(category_search).strip().lower()}%")
+
+    if search:
+        search_str = str(search).strip()
+        search_term = f"%{search_str.lower()}%"
+        where_clauses.append(
+            "("
+            "LOWER(COALESCE(c.name, '')) LIKE ? OR "
+            "LOWER(COALESCE(i.product_name, '')) LIKE ? OR "
+            "LOWER(COALESCE(i.depo, '')) LIKE ? OR "
+            "LOWER(COALESCE(i.delivery_location, '')) LIKE ? OR "
+            "LOWER(COALESCE(d.name, '')) LIKE ? OR "
+            "LOWER(COALESCE(u.name, '')) LIKE ? OR "
+            "CAST(COALESCE(i.voucher_id, 0) AS TEXT) LIKE ? OR "
+            "CAST(i.journal_entry_id AS TEXT) LIKE ?"
+            ")"
+        )
+        where_params.extend([
+            search_term,
+            search_term,
+            search_term,
+            search_term,
+            search_term,
+            search_term,
+            f"%{search_str}%",
+            f"%{search_str}%",
+        ])
+
+    where_sql = f"WHERE {' AND '.join(where_clauses)}"
+
+    sort_map = {
+        "voucherId": "COALESCE(i.voucher_id, 0)",
+        "transactionDate": "i.transaction_date",
+        "type": "i.type",
+        "category": "LOWER(COALESCE(c.name, COALESCE(i.product_name, '')))",
+        "revenue": "CASE WHEN i.type = 'credit' THEN i.amount ELSE 0 END",
+        "expense": "CASE WHEN i.type = 'debit' THEN i.amount ELSE 0 END",
+        "driver": "LOWER(COALESCE(d.name, ''))",
+        "createdBy": "LOWER(COALESCE(u.name, ''))",
+        "createdAt": "i.created_at",
+    }
+    order_column = sort_map.get(sort_by, "i.transaction_date")
+    order_direction = "ASC" if sort_order == "asc" else "DESC"
+
+    with connect() as conn:
+        rows = rows_to_dicts(
+            conn.execute(
+                f"""
+                SELECT
+                    i.id,
+                    i.journal_entry_id,
+                    i.voucher_id,
+                    i.type,
+                    i.amount,
+                    i.transaction_date,
+                    i.handler,
+                    i.next_renewal_date,
+                    i.expense_category_id,
+                    i.product_name,
+                    i.depo,
+                    i.delivery_location,
+                    i.created_at,
+                    c.name AS category_name,
+                    c.impact AS category_impact,
+                    c.color AS category_color,
+                    j.driver_id,
+                    j.created_at AS entry_created_at,
+                    d.name AS driver_name,
+                    u.name AS created_by_name
+                FROM journal_entry_items i
+                LEFT JOIN journal_entries j ON j.id = i.journal_entry_id
+                LEFT JOIN expense_category c ON c.id = i.expense_category_id
+                LEFT JOIN drivers d ON d.id = j.driver_id
+                LEFT JOIN users u ON u.id = j.created_by
+                {where_sql}
+                ORDER BY {order_column} {order_direction}, i.created_at DESC
+                LIMIT ? OFFSET ?
+                """,
+                (*where_params, limit, offset),
+            ).fetchall()
+        )
+
+        for row in rows:
+            amount = float(row.get("amount") or 0)
+            row["amount"] = amount
+            row["revenue"] = amount if row.get("type") == "credit" else 0.0
+            row["expense"] = amount if row.get("type") == "debit" else 0.0
+            row["transaction_date"] = to_iso_datetime(
+                row.get("transaction_date") or row.get("created_at") or row.get("entry_created_at")
+            )
+            row["created_at"] = to_iso_datetime(row.get("created_at") or row.get("entry_created_at"))
+
+        totals_row = conn.execute(
+            f"""
+            SELECT
+                COUNT(*) AS total_count,
+                COALESCE(SUM(CASE WHEN i.type = 'credit' THEN i.amount ELSE 0 END), 0) AS total_revenue,
+                COALESCE(SUM(CASE WHEN i.type = 'debit' THEN i.amount ELSE 0 END), 0) AS total_expense
+            FROM journal_entry_items i
+            LEFT JOIN journal_entries j ON j.id = i.journal_entry_id
+            LEFT JOIN expense_category c ON c.id = i.expense_category_id
+            LEFT JOIN drivers d ON d.id = j.driver_id
+            LEFT JOIN users u ON u.id = j.created_by
+            {where_sql}
+            """,
+            tuple(where_params),
+        ).fetchone()
+
+    total_count = int(totals_row["total_count"] or 0)
+    total_revenue = float(totals_row["total_revenue"] or 0)
+    total_expense = float(totals_row["total_expense"] or 0)
+
+    return rpc_response({
+        "data": rows,
+        "meta": {
+            "offset": offset,
+            "limit": limit,
+            "total": total_count,
+            "totalRevenue": total_revenue,
+            "totalExpense": total_expense,
+            "netTotal": total_revenue - total_expense,
+        },
     })

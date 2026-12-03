@@ -18,6 +18,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { orpc } from "@/orpc";
 import { VehicleExpenseCategoriesStatsCard } from "./-index/vehicle-expense-categories-stats-card";
+import { VehicleLedgerTable } from "./-index/vehicle-ledger-table";
 import { VehicleMonthlyTrendChart } from "./-index/vehicle-monthly-trend-chart";
 import { VehicleRoiScoreCard } from "./-index/vehicle-roi-score-card";
 import { VehicleSummaryStatsCards } from "./-index/vehicle-summary-stats-cards";
@@ -281,6 +282,12 @@ function RouteComponent() {
 							className="col-span-2"
 						/>
 					</div>
+					<VehicleLedgerTable
+						vehicleId={vehicleId}
+						period={period}
+						startDate={startDate}
+						endDate={endDate}
+					/>
 				</div>
 			</div>
 		</>
