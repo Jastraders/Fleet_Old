@@ -6,9 +6,6 @@ import { ExpensesDonutChart } from "@/components/dashboard/ExpensesDonutChart";
 import { FleetAlertsCard } from "@/components/dashboard/FleetAlertsCard";
 import { FleetPerformanceChart } from "@/components/dashboard/FleetPerformanceChart";
 import { KpiCards } from "@/components/dashboard/KpiCards";
-import { LiveFleetStatusCard } from "@/components/dashboard/LiveFleetStatusCard";
-import { RecentVehicleActivityCard } from "@/components/dashboard/RecentVehicleActivityCard";
-import { TruckMapCard } from "@/components/dashboard/TruckMapCard";
 import { VehicleLeaderboard } from "@/components/dashboard/VehicleLeaderboard";
 import { Button } from "@/components/ui/button";
 import {
@@ -253,25 +250,6 @@ function RouteComponent() {
 					startDate={startDate}
 					endDate={endDate}
 				/>
-
-				{/* Live Fleet Status + Recent Activity + Truck & Map Card */}
-				<div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-					<div className="flex flex-col gap-6 xl:col-span-6">
-						<LiveFleetStatusCard
-							period={period}
-							startDate={startDate}
-							endDate={endDate}
-						/>
-						<RecentVehicleActivityCard
-							period={period}
-							startDate={startDate}
-							endDate={endDate}
-						/>
-					</div>
-					<div className="xl:col-span-6">
-						<TruckMapCard />
-					</div>
-				</div>
 
 				{/* Vehicle Leaderboard + Fleet Alerts */}
 				<div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
