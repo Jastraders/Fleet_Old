@@ -255,9 +255,22 @@ export function VehiclesDataTable({
 								<TableRow
 									key={row.id}
 									data-state={row.getIsSelected() && "selected"}
+									className="cursor-pointer hover:bg-muted/50 transition-colors"
 								>
 									{row.getVisibleCells().map((cell) => (
-										<TableCell key={cell.id}>
+										<TableCell
+											key={cell.id}
+											onClick={
+												cell.column.id === "actions"
+													? undefined
+													: () => {
+															void router.navigate({
+																to: "/dashboard/analyst/analytics/$vehicleId",
+																params: { vehicleId: row.original.id },
+															});
+														}
+											}
+										>
 											{flexRender(
 												cell.column.columnDef.cell,
 												cell.getContext(),
