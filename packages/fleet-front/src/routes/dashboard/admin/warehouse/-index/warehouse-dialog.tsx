@@ -29,6 +29,7 @@ const warehouseFormSchema = v.object({
 	section: v.string(),
 	recordDate: v.pipe(v.string(), v.minLength(1, "Date is required")),
 	productName: v.optional(v.string()),
+	operationType: v.optional(v.string()),
 	workersCount: v.union([v.number(), v.string()]),
 	unionCount: v.union([v.number(), v.string()]),
 	ratePerUnload: v.union([v.number(), v.string()]),
@@ -48,6 +49,7 @@ export interface WarehouseDialogProps {
 		recordDate: string;
 		firmName?: string;
 		productName?: string;
+		operationType?: string;
 		workersCount: number;
 		unionCount: number;
 		ratePerUnload: number;
@@ -318,6 +320,7 @@ export function WarehouseDialog({
 			recordDate:
 				initialValues?.recordDate ?? new Date().toISOString().split("T")[0],
 			productName: initialValues?.productName ?? "",
+			operationType: initialValues?.operationType ?? "",
 			workersCount: mode === "edit" ? (initialValues?.workersCount ?? "") : "",
 			unionCount: mode === "edit" ? (initialValues?.unionCount ?? "") : "",
 			ratePerUnload:
@@ -367,6 +370,7 @@ export function WarehouseDialog({
 				recordDate: value.recordDate,
 				firmName: initialValues?.firmName || "",
 				productName: value.productName,
+				operationType: value.operationType || "",
 				workersCount: wc,
 				unionCount: uc,
 				ratePerUnload: rate,
@@ -468,6 +472,27 @@ export function WarehouseDialog({
 											onChange={(val) => field.handleChange(val)}
 											errors={field.state.meta.errors}
 										/>
+									)}
+								</form.Field>
+							</div>
+
+							<div>
+								<form.Field name="operationType">
+									{(field) => (
+										<Field className="space-y-1.5">
+											<FieldLabel>Type</FieldLabel>
+											<select
+												value={field.state.value || ""}
+												onChange={(e) => field.handleChange(e.target.value)}
+												className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+											>
+												<option value="">Select a type...</option>
+												<option value="unloading">Unloading</option>
+												<option value="loading">Loading</option>
+												<option value="crossing">Crossing</option>
+											</select>
+											<FieldError errors={field.state.meta.errors} />
+										</Field>
 									)}
 								</form.Field>
 							</div>

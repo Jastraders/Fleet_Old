@@ -269,6 +269,7 @@ def init_db() -> None:
         total_unloads REAL NOT NULL DEFAULT 0 CHECK(total_unloads >= 0),
         firm_name TEXT,
         product_name TEXT,
+        operation_type TEXT,
         union_sum REAL NOT NULL DEFAULT 0,
         own_staff_amount REAL NOT NULL DEFAULT 0,
         status TEXT NOT NULL DEFAULT 'unpaid' CHECK(status IN ('paid', 'unpaid')),
@@ -321,7 +322,7 @@ def init_db() -> None:
             conn.execute("CREATE INDEX IF NOT EXISTS idx_bata_date ON bata(bata_date);")
         except Exception:
             pass
-        for col_name in ("section", "firm_name", "product_name", "union_sum", "own_staff_amount", "paid_by", "paid_at", "reason"):
+        for col_name in ("section", "firm_name", "product_name", "operation_type", "union_sum", "own_staff_amount", "paid_by", "paid_at", "reason"):
             try:
                 conn.execute(f"ALTER TABLE warehouse_records ADD COLUMN IF NOT EXISTS {col_name} TEXT;")
             except Exception:

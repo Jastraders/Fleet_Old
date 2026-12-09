@@ -524,6 +524,12 @@ function WarehouseList() {
 					align: "left",
 				},
 				{
+					header: "Type",
+					key: "operationType",
+					width: 70,
+					align: "left",
+				},
+				{
 					header: "Total Worker",
 					key: "totalWorker",
 					width: 65,
@@ -571,6 +577,9 @@ function WarehouseList() {
 			const rows = exportRecords.map((r: any) => ({
 				recordDate: r.recordDate,
 				productName: r.productName || "—",
+				operationType: r.operationType
+					? r.operationType.charAt(0).toUpperCase() + r.operationType.slice(1)
+					: "—",
 				totalWorker: (r.workersCount || 0) + (r.unionCount || 0),
 				regularWorker: r.workersCount || 0,
 				unionWorker: r.unionCount || 0,
@@ -584,6 +593,7 @@ function WarehouseList() {
 			const grandTotalRow = {
 				recordDate: "GRAND TOTAL",
 				productName: "",
+				operationType: "",
 				totalWorker: grandTotalRegularWorkers + grandTotalUnionWorkers,
 				regularWorker: grandTotalRegularWorkers,
 				unionWorker: grandTotalUnionWorkers,
@@ -1163,6 +1173,7 @@ function WarehouseList() {
 								</TableHead>
 								<TableHead>Date</TableHead>
 								<TableHead>Product Name</TableHead>
+								<TableHead>Type</TableHead>
 								<TableHead className="text-right">Total Worker</TableHead>
 								<TableHead className="text-right">Regular Worker</TableHead>
 								<TableHead className="text-right">Union Worker</TableHead>
@@ -1203,6 +1214,9 @@ function WarehouseList() {
 										<TableCell className="font-medium">
 											{record.productName || "—"}
 										</TableCell>
+										<TableCell className="capitalize">
+											{record.operationType || "—"}
+										</TableCell>
 										<TableCell className="text-right font-semibold">
 											{record.workersCount + record.unionCount}
 										</TableCell>
@@ -1242,6 +1256,7 @@ function WarehouseList() {
 														recordDate: record.recordDate,
 														firmName: record.firmName,
 														productName: record.productName,
+														operationType: record.operationType,
 														workersCount: record.workersCount,
 														unionCount: record.unionCount,
 														ratePerUnload: record.ratePerUnload,

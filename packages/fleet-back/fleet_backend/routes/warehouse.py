@@ -57,6 +57,7 @@ def serialize_warehouse_row(row: dict) -> dict:
     section = row.get("section") or "JAS"
     firm_name = row.get("firm_name") or ""
     product_name = row.get("product_name") or ""
+    operation_type = row.get("operation_type") or ""
     workers = float(row.get("workers_count") or 0)
     union = float(row.get("union_count") or 0)
     rate = float(row.get("rate_per_unload") or 0)
@@ -90,6 +91,7 @@ def serialize_warehouse_row(row: dict) -> dict:
         "recordDate": row["record_date"],
         "firmName": firm_name,
         "productName": product_name,
+        "operationType": operation_type,
         "workersCount": workers,
         "unionCount": union,
         "ratePerUnload": rate,
@@ -170,8 +172,8 @@ def orpc_list_warehouse(user):
 
         if search:
             search_term = f"%{search.strip().lower()}%"
-            where_clauses.append("(LOWER(COALESCE(w.firm_name, '')) LIKE ? OR LOWER(COALESCE(w.product_name, '')) LIKE ?)")
-            params.extend([search_term, search_term])
+            where_clauses.append("(LOWER(COALESCE(w.firm_name, '')) LIKE ? OR LOWER(COALESCE(w.product_name, '')) LIKE ? OR LOWER(COALESCE(w.operation_type, '')) LIKE ?)")
+            params.extend([search_term, search_term, search_term])
 
         where_sql = f"WHERE {' AND '.join(where_clauses)}"
         rows = rows_to_dicts(
@@ -273,9 +275,13 @@ def orpc_create_warehouse(user):
         record_date = payload.get("recordDate")
         firm_name = (payload.get("firmName") or "").strip()
         product_name = (payload.get("productName") or "").strip()
+        operation_type = (payload.get("operationType") or "").strip().lower()
         status = payload.get("status") or "paid"
     except (ValueError, TypeError):
         return rpc_error("Invalid numerical input values.", 400)
+
+    if operation_type and operation_type not in ("unloading", "loading", "crossing"):
+        return rpc_error("Invalid operation type. Must be unloading, loading, or crossing.", 400)
 
     total_labours = workers + union
     total_value = rate * unloads
@@ -297,10 +303,10 @@ def orpc_create_warehouse(user):
         conn.execute(
             """
             INSERT INTO warehouse_records (
-                id, section, record_date, firm_name, product_name, workers_count, union_count,
+                id, section, record_date, firm_name, product_name, operation_type, workers_count, union_count,
                 rate_per_unload, total_unloads, union_sum, own_staff_amount, status, paid_by, paid_at,
                 created_by, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 wid,
@@ -308,6 +314,7 @@ def orpc_create_warehouse(user):
                 record_date,
                 firm_name,
                 product_name,
+                operation_type,
                 workers,
                 union,
                 rate,
@@ -383,9 +390,14 @@ def orpc_update_warehouse(user):
             record_date = payload.get("recordDate") or existing["record_date"]
             firm_name = payload.get("firmName") if payload.get("firmName") is not None else existing.get("firm_name")
             product_name = payload.get("productName") if payload.get("productName") is not None else existing.get("product_name")
+            operation_type_raw = payload.get("operationType") if payload.get("operationType") is not None else existing.get("operation_type")
+            operation_type = (operation_type_raw or "").strip().lower()
             status = payload.get("status") or existing["status"]
         except (ValueError, TypeError):
             return rpc_error("Invalid numerical input values.", 400)
+
+        if operation_type and operation_type not in ("unloading", "loading", "crossing"):
+            return rpc_error("Invalid operation type. Must be unloading, loading, or crossing.", 400)
 
         total_labours = workers + union
         total_value = rate * unloads
@@ -408,7 +420,7 @@ def orpc_update_warehouse(user):
         conn.execute(
             """
             UPDATE warehouse_records
-            SET section = ?, record_date = ?, firm_name = ?, product_name = ?, workers_count = ?,
+            SET section = ?, record_date = ?, firm_name = ?, product_name = ?, operation_type = ?, workers_count = ?,
                 union_count = ?, rate_per_unload = ?, total_unloads = ?, union_sum = ?,
                 own_staff_amount = ?, status = ?, paid_by = ?, paid_at = ?, reason = ?, updated_at = ?
             WHERE id = ?
@@ -418,6 +430,7 @@ def orpc_update_warehouse(user):
                 record_date,
                 firm_name,
                 product_name,
+                operation_type,
                 workers,
                 union,
                 rate,
