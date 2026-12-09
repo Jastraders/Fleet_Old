@@ -913,8 +913,8 @@ function WarehouseList() {
 				)}
 			</div>
 
-			{/* Summary Salary Totals Following Active Filters */}
-			<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+			{/* Summary Salary & Quantity Totals Following Active Filters */}
+			<div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
 				<Card className="border bg-card shadow-2xs">
 					<CardHeader className="pb-2">
 						<CardDescription className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -940,6 +940,22 @@ function WarehouseList() {
 					</CardHeader>
 					<CardContent className="pt-0 text-xs text-muted-foreground">
 						{activeTheme.label} • Union labour wages (filtered)
+					</CardContent>
+				</Card>
+
+				<Card className="border bg-card shadow-2xs">
+					<CardHeader className="pb-2">
+						<CardDescription className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+							Total Quantity
+						</CardDescription>
+						<CardTitle className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
+							{new Intl.NumberFormat("en-IN", {
+								maximumFractionDigits: 2,
+							}).format(data.meta.totalUnloads ?? 0)}
+						</CardTitle>
+					</CardHeader>
+					<CardContent className="pt-0 text-xs text-muted-foreground">
+						{activeTheme.label} • Total unloads quantity (filtered)
 					</CardContent>
 				</Card>
 			</div>
