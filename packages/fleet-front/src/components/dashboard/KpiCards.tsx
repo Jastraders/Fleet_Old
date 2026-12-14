@@ -1,14 +1,15 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import {
 	BanknoteArrowDownIcon,
 	BusFrontIcon,
 	CircleDollarSignIcon,
 	type LucideIcon,
 	PercentIcon,
-	ShieldCheckIcon,
 	TrendingDownIcon,
 	TrendingUpIcon,
 	TruckIcon,
+	WalletIcon,
 } from "lucide-react";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -35,6 +36,7 @@ interface KpiCardItem {
 	icon: LucideIcon;
 	iconBoxClass: string;
 	invertTrendColor?: boolean;
+	to?: "/dashboard/analyst/analytics/monthly-profit";
 }
 
 const KPI_GRADIENT_STYLE: React.CSSProperties = {
@@ -100,9 +102,7 @@ function KpiCardsContent({ period, startDate, endDate }: KpiCardsProps) {
 
 	const comparisonLabel = getPeriodComparisonLabel(period);
 	const totalVehicles = fleetStats.length;
-	const activeVehicles = fleetStats.filter(
-		(v) => v.credit > 0 || v.debit > 0,
-	).length;
+	const netValue = summary.profit.value - summary.roi.value;
 
 	const cards: KpiCardItem[] = [
 		{
@@ -129,9 +129,10 @@ function KpiCardsContent({ period, startDate, endDate }: KpiCardsProps) {
 			title: "Net Profit",
 			value: formatINR(summary.profit.value),
 			change: summary.profit.change,
-			subtitle: comparisonLabel,
+			subtitle: `${comparisonLabel} • view monthly`,
 			icon: PercentIcon,
 			iconBoxClass: "bg-emerald-500/15 text-emerald-700",
+			to: "/dashboard/analyst/analytics/monthly-profit",
 		},
 		{
 			key: "total-vehicles",
@@ -143,15 +144,6 @@ function KpiCardsContent({ period, startDate, endDate }: KpiCardsProps) {
 			iconBoxClass: "bg-blue-500/15 text-blue-700",
 		},
 		{
-			key: "active-vehicles",
-			title: "Active Vehicles",
-			value: String(activeVehicles),
-			change: summary.profit.change,
-			subtitle: comparisonLabel,
-			icon: ShieldCheckIcon,
-			iconBoxClass: "bg-orange-500/15 text-orange-700",
-		},
-		{
 			key: "roi",
 			title: "ROI",
 			value: formatINR(summary.roi.value),
@@ -159,6 +151,15 @@ function KpiCardsContent({ period, startDate, endDate }: KpiCardsProps) {
 			subtitle: "expenses + investment",
 			icon: TruckIcon,
 			iconBoxClass: "bg-indigo-500/15 text-indigo-700",
+		},
+		{
+			key: "net-value",
+			title: "Net Value",
+			value: formatINR(netValue),
+			change: null,
+			subtitle: "profit - ROI",
+			icon: WalletIcon,
+			iconBoxClass: "bg-purple-500/15 text-purple-700",
 		},
 	];
 
@@ -170,10 +171,12 @@ function KpiCardsContent({ period, startDate, endDate }: KpiCardsProps) {
 					card.change === null ? true : card.change >= 0;
 				const isGood = card.invertTrendColor ? !isPositive : isPositive;
 
-				return (
+				const cardBody = (
 					<div
-						key={card.key}
-						className="flex min-h-[138px] flex-col justify-between rounded-[20px] border border-[#dbd6d6] p-5 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.08)] backdrop-blur-[7.5px] transition-shadow hover:shadow-[0px_4px_14px_0px_rgba(0,0,0,0.12)]"
+						className={cn(
+							"flex min-h-[138px] flex-col justify-between rounded-[20px] border border-[#dbd6d6] p-5 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.08)] backdrop-blur-[7.5px] transition-all hover:shadow-[0px_4px_14px_0px_rgba(0,0,0,0.12)]",
+							card.to && "cursor-pointer hover:border-primary/40",
+						)}
 						style={KPI_GRADIENT_STYLE}
 					>
 						<div className="flex items-start justify-between gap-3">
@@ -196,25 +199,30 @@ function KpiCardsContent({ period, startDate, endDate }: KpiCardsProps) {
 						</div>
 
 						<div className="mt-3 flex items-center gap-1.5 text-[13px] font-medium">
-							{isPositive ? (
-								<TrendingUpIcon
-									className={cn(
-										"size-3.5 shrink-0",
-										isGood ? "text-[#1fb362]" : "text-[#b31f1f]",
-									)}
-								/>
-							) : (
-								<TrendingDownIcon
-									className={cn(
-										"size-3.5 shrink-0",
-										isGood ? "text-[#1fb362]" : "text-[#b31f1f]",
-									)}
-								/>
-							)}
+							{card.change !== null &&
+								(isPositive ? (
+									<TrendingUpIcon
+										className={cn(
+											"size-3.5 shrink-0",
+											isGood ? "text-[#1fb362]" : "text-[#b31f1f]",
+										)}
+									/>
+								) : (
+									<TrendingDownIcon
+										className={cn(
+											"size-3.5 shrink-0",
+											isGood ? "text-[#1fb362]" : "text-[#b31f1f]",
+										)}
+									/>
+								))}
 							<span
 								className={cn(
 									"truncate",
-									isGood ? "text-[#1fb362]" : "text-[#b31f1f]",
+									card.change === null
+										? "text-[#545454]"
+										: isGood
+											? "text-[#1fb362]"
+											: "text-[#b31f1f]",
 								)}
 							>
 								{card.change !== null
@@ -224,6 +232,20 @@ function KpiCardsContent({ period, startDate, endDate }: KpiCardsProps) {
 						</div>
 					</div>
 				);
+
+				if (card.to) {
+					return (
+						<Link
+							key={card.key}
+							to={card.to}
+							className="block rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						>
+							{cardBody}
+						</Link>
+					);
+				}
+
+				return <div key={card.key}>{cardBody}</div>;
 			})}
 		</div>
 	);

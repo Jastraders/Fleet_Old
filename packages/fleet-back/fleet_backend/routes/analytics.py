@@ -172,6 +172,53 @@ def orpc_analytics_fleet_stats(user):
     return rpc_response(vehicle_data)
 
 
+@app.post("/orpc/analyst/analytics/monthlyProfit")
+@app.post("/api/orpc/analyst/analytics/monthlyProfit")
+@require_auth({"analyst"})
+def orpc_analytics_monthly_profit(user):
+    payload = rpc_payload()
+    vehicle_ids = payload.get("vehicleIds") or []
+    if not isinstance(vehicle_ids, list):
+        vehicle_ids = []
+    vehicle_ids = [str(vid) for vid in vehicle_ids if vid]
+
+    where_clauses: list[str] = []
+    params: list[Any] = []
+    if vehicle_ids:
+        placeholders = ", ".join(["?"] * len(vehicle_ids))
+        where_clauses.append(f"vehicle_id IN ({placeholders})")
+        params.extend(vehicle_ids)
+
+    where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+
+    with connect() as conn:
+        rows = rows_to_dicts(
+            conn.execute(
+                f"""
+                SELECT to_char(transaction_date::timestamp, 'YYYY-MM-01T00:00:00') AS bucket,
+                       COALESCE(SUM(CASE WHEN type = 'credit' THEN amount ELSE 0 END), 0) AS credit,
+                       COALESCE(SUM(CASE WHEN type = 'debit' THEN amount ELSE 0 END), 0) AS debit
+                FROM journal_entry_items
+                {where_sql}
+                GROUP BY to_char(transaction_date::timestamp, 'YYYY-MM-01T00:00:00')
+                ORDER BY bucket DESC
+                """,
+                tuple(params),
+            ).fetchall()
+        )
+
+    stats = [
+        {
+            "bucket": row["bucket"],
+            "credit": float(row["credit"] or 0),
+            "debit": float(row["debit"] or 0),
+            "profit": float(row["credit"] or 0) - float(row["debit"] or 0),
+        }
+        for row in rows
+    ]
+    return rpc_response(stats)
+
+
 @app.post("/orpc/analyst/analytics/expensesStats")
 @app.post("/api/orpc/analyst/analytics/expensesStats")
 @app.post("/analyst/analytics/expensesStats")

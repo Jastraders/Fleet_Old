@@ -35,6 +35,7 @@ import { Route as DashboardAccountantExpensesIndexRouteImport } from './routes/d
 import { Route as DashboardAccountantExpenseCategoriesIndexRouteImport } from './routes/dashboard/accountant/expense-categories/index'
 import { Route as DashboardAccountantDriversIndexRouteImport } from './routes/dashboard/accountant/drivers/index'
 import { Route as DashboardAccountantBataIndexRouteImport } from './routes/dashboard/accountant/bata/index'
+import { Route as DashboardAnalystAnalyticsMonthlyProfitRouteImport } from './routes/dashboard/analyst/analytics/monthly-profit'
 import { Route as DashboardAnalystAnalyticsVehicleIdIndexRouteImport } from './routes/dashboard/analyst/analytics/$vehicleId/index'
 import { Route as DashboardAdminWarehouseRecordIdIndexRouteImport } from './routes/dashboard/admin/warehouse/$recordId/index'
 import { Route as DashboardAdminRevenueRevenueIdIndexRouteImport } from './routes/dashboard/admin/revenue/$revenueId/index'
@@ -197,6 +198,12 @@ const DashboardAccountantBataIndexRoute =
     path: '/',
     getParentRoute: () => DashboardAccountantBataRouteRoute,
   } as any)
+const DashboardAnalystAnalyticsMonthlyProfitRoute =
+  DashboardAnalystAnalyticsMonthlyProfitRouteImport.update({
+    id: '/analyst/analytics/monthly-profit',
+    path: '/analyst/analytics/monthly-profit',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 const DashboardAnalystAnalyticsVehicleIdIndexRoute =
   DashboardAnalystAnalyticsVehicleIdIndexRouteImport.update({
     id: '/analyst/analytics/$vehicleId/',
@@ -261,6 +268,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/admin/revenue': typeof DashboardAdminRevenueRouteRouteWithChildren
   '/dashboard/admin/warehouse': typeof DashboardAdminWarehouseRouteRouteWithChildren
   '/dashboard/general/notifications': typeof DashboardGeneralNotificationsRouteRouteWithChildren
+  '/dashboard/analyst/analytics/monthly-profit': typeof DashboardAnalystAnalyticsMonthlyProfitRoute
   '/dashboard/accountant/bata/': typeof DashboardAccountantBataIndexRoute
   '/dashboard/accountant/drivers/': typeof DashboardAccountantDriversIndexRoute
   '/dashboard/accountant/expense-categories/': typeof DashboardAccountantExpenseCategoriesIndexRoute
@@ -285,6 +293,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/dashboard/analyst/analytics/monthly-profit': typeof DashboardAnalystAnalyticsMonthlyProfitRoute
   '/dashboard/accountant/bata': typeof DashboardAccountantBataIndexRoute
   '/dashboard/accountant/drivers': typeof DashboardAccountantDriversIndexRoute
   '/dashboard/accountant/expense-categories': typeof DashboardAccountantExpenseCategoriesIndexRoute
@@ -322,6 +331,7 @@ export interface FileRoutesById {
   '/dashboard/admin/revenue': typeof DashboardAdminRevenueRouteRouteWithChildren
   '/dashboard/admin/warehouse': typeof DashboardAdminWarehouseRouteRouteWithChildren
   '/dashboard/general/notifications': typeof DashboardGeneralNotificationsRouteRouteWithChildren
+  '/dashboard/analyst/analytics/monthly-profit': typeof DashboardAnalystAnalyticsMonthlyProfitRoute
   '/dashboard/accountant/bata/': typeof DashboardAccountantBataIndexRoute
   '/dashboard/accountant/drivers/': typeof DashboardAccountantDriversIndexRoute
   '/dashboard/accountant/expense-categories/': typeof DashboardAccountantExpenseCategoriesIndexRoute
@@ -360,6 +370,7 @@ export interface FileRouteTypes {
     | '/dashboard/admin/revenue'
     | '/dashboard/admin/warehouse'
     | '/dashboard/general/notifications'
+    | '/dashboard/analyst/analytics/monthly-profit'
     | '/dashboard/accountant/bata/'
     | '/dashboard/accountant/drivers/'
     | '/dashboard/accountant/expense-categories/'
@@ -384,6 +395,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/dashboard'
+    | '/dashboard/analyst/analytics/monthly-profit'
     | '/dashboard/accountant/bata'
     | '/dashboard/accountant/drivers'
     | '/dashboard/accountant/expense-categories'
@@ -420,6 +432,7 @@ export interface FileRouteTypes {
     | '/dashboard/admin/revenue'
     | '/dashboard/admin/warehouse'
     | '/dashboard/general/notifications'
+    | '/dashboard/analyst/analytics/monthly-profit'
     | '/dashboard/accountant/bata/'
     | '/dashboard/accountant/drivers/'
     | '/dashboard/accountant/expense-categories/'
@@ -630,6 +643,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/accountant/bata/'
       preLoaderRoute: typeof DashboardAccountantBataIndexRouteImport
       parentRoute: typeof DashboardAccountantBataRouteRoute
+    }
+    '/dashboard/analyst/analytics/monthly-profit': {
+      id: '/dashboard/analyst/analytics/monthly-profit'
+      path: '/analyst/analytics/monthly-profit'
+      fullPath: '/dashboard/analyst/analytics/monthly-profit'
+      preLoaderRoute: typeof DashboardAnalystAnalyticsMonthlyProfitRouteImport
+      parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/analyst/analytics/$vehicleId/': {
       id: '/dashboard/analyst/analytics/$vehicleId/'
@@ -880,6 +900,7 @@ interface DashboardRouteRouteChildren {
   DashboardAdminRevenueRouteRoute: typeof DashboardAdminRevenueRouteRouteWithChildren
   DashboardAdminWarehouseRouteRoute: typeof DashboardAdminWarehouseRouteRouteWithChildren
   DashboardGeneralNotificationsRouteRoute: typeof DashboardGeneralNotificationsRouteRouteWithChildren
+  DashboardAnalystAnalyticsMonthlyProfitRoute: typeof DashboardAnalystAnalyticsMonthlyProfitRoute
   DashboardAnalystAnalyticsIndexRoute: typeof DashboardAnalystAnalyticsIndexRoute
   DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute: typeof DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute
   DashboardAnalystAnalyticsVehicleIdIndexRoute: typeof DashboardAnalystAnalyticsVehicleIdIndexRoute
@@ -906,6 +927,8 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
     DashboardAdminWarehouseRouteRouteWithChildren,
   DashboardGeneralNotificationsRouteRoute:
     DashboardGeneralNotificationsRouteRouteWithChildren,
+  DashboardAnalystAnalyticsMonthlyProfitRoute:
+    DashboardAnalystAnalyticsMonthlyProfitRoute,
   DashboardAnalystAnalyticsIndexRoute: DashboardAnalystAnalyticsIndexRoute,
   DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute:
     DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute,
