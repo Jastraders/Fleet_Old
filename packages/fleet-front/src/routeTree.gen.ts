@@ -42,6 +42,7 @@ import { Route as DashboardAccountantJournalEntriesNewIndexRouteImport } from '.
 import { Route as DashboardAccountantJournalEntriesEntryIdIndexRouteImport } from './routes/dashboard/accountant/journal-entries/$entryId/index'
 import { Route as DashboardAccountantDriversDriverIdIndexRouteImport } from './routes/dashboard/accountant/drivers/$driverId/index'
 import { Route as DashboardAccountantBataBataIdIndexRouteImport } from './routes/dashboard/accountant/bata/$bataId/index'
+import { Route as DashboardAnalystAnalyticsVehicleIdMonthlyProfitRouteImport } from './routes/dashboard/analyst/analytics/$vehicleId/monthly-profit'
 
 const DashboardRouteRoute = DashboardRouteRouteImport.update({
   id: '/dashboard',
@@ -238,6 +239,12 @@ const DashboardAccountantBataBataIdIndexRoute =
     path: '/$bataId/',
     getParentRoute: () => DashboardAccountantBataRouteRoute,
   } as any)
+const DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute =
+  DashboardAnalystAnalyticsVehicleIdMonthlyProfitRouteImport.update({
+    id: '/analyst/analytics/$vehicleId/monthly-profit',
+    path: '/analyst/analytics/$vehicleId/monthly-profit',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -266,6 +273,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/admin/warehouse/': typeof DashboardAdminWarehouseIndexRoute
   '/dashboard/analyst/analytics/': typeof DashboardAnalystAnalyticsIndexRoute
   '/dashboard/general/notifications/': typeof DashboardGeneralNotificationsIndexRoute
+  '/dashboard/analyst/analytics/$vehicleId/monthly-profit': typeof DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute
   '/dashboard/accountant/bata/$bataId/': typeof DashboardAccountantBataBataIdIndexRoute
   '/dashboard/accountant/drivers/$driverId/': typeof DashboardAccountantDriversDriverIdIndexRoute
   '/dashboard/accountant/journal-entries/$entryId/': typeof DashboardAccountantJournalEntriesEntryIdIndexRoute
@@ -289,6 +297,7 @@ export interface FileRoutesByTo {
   '/dashboard/admin/warehouse': typeof DashboardAdminWarehouseIndexRoute
   '/dashboard/analyst/analytics': typeof DashboardAnalystAnalyticsIndexRoute
   '/dashboard/general/notifications': typeof DashboardGeneralNotificationsIndexRoute
+  '/dashboard/analyst/analytics/$vehicleId/monthly-profit': typeof DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute
   '/dashboard/accountant/bata/$bataId': typeof DashboardAccountantBataBataIdIndexRoute
   '/dashboard/accountant/drivers/$driverId': typeof DashboardAccountantDriversDriverIdIndexRoute
   '/dashboard/accountant/journal-entries/$entryId': typeof DashboardAccountantJournalEntriesEntryIdIndexRoute
@@ -325,6 +334,7 @@ export interface FileRoutesById {
   '/dashboard/admin/warehouse/': typeof DashboardAdminWarehouseIndexRoute
   '/dashboard/analyst/analytics/': typeof DashboardAnalystAnalyticsIndexRoute
   '/dashboard/general/notifications/': typeof DashboardGeneralNotificationsIndexRoute
+  '/dashboard/analyst/analytics/$vehicleId/monthly-profit': typeof DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute
   '/dashboard/accountant/bata/$bataId/': typeof DashboardAccountantBataBataIdIndexRoute
   '/dashboard/accountant/drivers/$driverId/': typeof DashboardAccountantDriversDriverIdIndexRoute
   '/dashboard/accountant/journal-entries/$entryId/': typeof DashboardAccountantJournalEntriesEntryIdIndexRoute
@@ -362,6 +372,7 @@ export interface FileRouteTypes {
     | '/dashboard/admin/warehouse/'
     | '/dashboard/analyst/analytics/'
     | '/dashboard/general/notifications/'
+    | '/dashboard/analyst/analytics/$vehicleId/monthly-profit'
     | '/dashboard/accountant/bata/$bataId/'
     | '/dashboard/accountant/drivers/$driverId/'
     | '/dashboard/accountant/journal-entries/$entryId/'
@@ -385,6 +396,7 @@ export interface FileRouteTypes {
     | '/dashboard/admin/warehouse'
     | '/dashboard/analyst/analytics'
     | '/dashboard/general/notifications'
+    | '/dashboard/analyst/analytics/$vehicleId/monthly-profit'
     | '/dashboard/accountant/bata/$bataId'
     | '/dashboard/accountant/drivers/$driverId'
     | '/dashboard/accountant/journal-entries/$entryId'
@@ -420,6 +432,7 @@ export interface FileRouteTypes {
     | '/dashboard/admin/warehouse/'
     | '/dashboard/analyst/analytics/'
     | '/dashboard/general/notifications/'
+    | '/dashboard/analyst/analytics/$vehicleId/monthly-profit'
     | '/dashboard/accountant/bata/$bataId/'
     | '/dashboard/accountant/drivers/$driverId/'
     | '/dashboard/accountant/journal-entries/$entryId/'
@@ -667,6 +680,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardAccountantBataBataIdIndexRouteImport
       parentRoute: typeof DashboardAccountantBataRouteRoute
     }
+    '/dashboard/analyst/analytics/$vehicleId/monthly-profit': {
+      id: '/dashboard/analyst/analytics/$vehicleId/monthly-profit'
+      path: '/analyst/analytics/$vehicleId/monthly-profit'
+      fullPath: '/dashboard/analyst/analytics/$vehicleId/monthly-profit'
+      preLoaderRoute: typeof DashboardAnalystAnalyticsVehicleIdMonthlyProfitRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
   }
 }
 
@@ -861,6 +881,7 @@ interface DashboardRouteRouteChildren {
   DashboardAdminWarehouseRouteRoute: typeof DashboardAdminWarehouseRouteRouteWithChildren
   DashboardGeneralNotificationsRouteRoute: typeof DashboardGeneralNotificationsRouteRouteWithChildren
   DashboardAnalystAnalyticsIndexRoute: typeof DashboardAnalystAnalyticsIndexRoute
+  DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute: typeof DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute
   DashboardAnalystAnalyticsVehicleIdIndexRoute: typeof DashboardAnalystAnalyticsVehicleIdIndexRoute
 }
 
@@ -886,6 +907,8 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardGeneralNotificationsRouteRoute:
     DashboardGeneralNotificationsRouteRouteWithChildren,
   DashboardAnalystAnalyticsIndexRoute: DashboardAnalystAnalyticsIndexRoute,
+  DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute:
+    DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute,
   DashboardAnalystAnalyticsVehicleIdIndexRoute:
     DashboardAnalystAnalyticsVehicleIdIndexRoute,
 }

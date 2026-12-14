@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Any
 
 from flask import jsonify, request
@@ -241,6 +242,21 @@ def orpc_vehicle_summary_stats(user):
         else:
             vehicle_investment = 0.0
 
+        now_dt = datetime.now()
+        month_prefix = now_dt.strftime("%Y-%m")
+        month_label = now_dt.strftime("%B %Y")
+        month_row = conn.execute(
+            """
+            SELECT
+                COALESCE(SUM(CASE WHEN type = 'credit' THEN amount ELSE 0 END), 0) AS revenue,
+                COALESCE(SUM(CASE WHEN type = 'debit' THEN amount ELSE 0 END), 0) AS expenses
+            FROM journal_entry_items
+            WHERE vehicle_id = ? AND SUBSTR(transaction_date, 1, 7) = ?
+            """,
+            (vehicle_id, month_prefix),
+        ).fetchone()
+        current_month_profit = float(month_row["revenue"] or 0) - float(month_row["expenses"] or 0) if month_row else 0.0
+
     current_profit = current_revenue - current_expenses
     current_profit_percentage = (current_profit / current_revenue * 100) if current_revenue else 0
     previous_profit = previous_revenue - previous_expenses
@@ -269,6 +285,10 @@ def orpc_vehicle_summary_stats(user):
         "roi": {
             "value": current_roi,
             "change": calculate_percentage_change(current_roi, previous_roi),
+        },
+        "currentMonthProfit": {
+            "value": current_month_profit,
+            "monthLabel": month_label,
         },
     })
 

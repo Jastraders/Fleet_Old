@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { TrendingDownIcon, TrendingUpIcon } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ArrowRightIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -40,6 +41,10 @@ interface VehicleSummaryStatsData {
 	expenses: VehicleSummaryStatValue;
 	profit: VehicleSummaryStatValue;
 	roi: VehicleSummaryStatValue;
+	currentMonthProfit?: {
+		value: number;
+		monthLabel: string;
+	};
 }
 
 function getPeriodDescription(period: Period): string {
@@ -105,6 +110,7 @@ function VehicleSummaryStatsCardsContent({
 	const periodDescription = getPeriodDescription(period);
 
 	return (
+		<>
 		<div className="*:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card grid grid-cols-1 gap-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:shadow-xs @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
 			<Card className="@container/card">
 				<CardHeader>
@@ -185,6 +191,65 @@ function VehicleSummaryStatsCardsContent({
 				</CardFooter>
 			</Card>
 		</div>
+		<div className="*:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card mt-4 grid grid-cols-1 gap-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:shadow-xs @xl/main:grid-cols-2">
+			<Card className="@container/card">
+				<CardHeader>
+					<CardDescription className="flex items-center justify-between">
+						Net Value
+					</CardDescription>
+					<CardTitle
+						className={`text-2xl font-semibold tabular-nums @[250px]/card:text-3xl ${
+							data.profit.value - data.roi.value < 0 ? "text-destructive" : ""
+						}`}
+					>
+						{formatINR(data.profit.value - data.roi.value)}
+					</CardTitle>
+				</CardHeader>
+				<CardFooter className="flex-col items-start gap-1.5 text-sm">
+					<div className="text-xs text-muted-foreground opacity-80">
+						total profit − ROI value
+					</div>
+				</CardFooter>
+			</Card>
+
+			<Link
+				to="/dashboard/analyst/analytics/$vehicleId/monthly-profit"
+				params={{ vehicleId }}
+				className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+			>
+				<Card className="@container/card h-full cursor-pointer transition-all hover:border-primary/40 hover:shadow-md">
+					<CardHeader>
+						<CardDescription className="flex items-center justify-between">
+							Monthly Profit
+							<Badge variant="outline" className="gap-1">
+								All months
+								<ArrowRightIcon className="h-3 w-3" />
+							</Badge>
+						</CardDescription>
+						<CardTitle
+							className={`text-2xl font-semibold tabular-nums @[250px]/card:text-3xl ${
+								(data.currentMonthProfit?.value ?? 0) < 0
+									? "text-destructive"
+									: ""
+							}`}
+						>
+							{formatINR(data.currentMonthProfit?.value ?? 0)}
+						</CardTitle>
+					</CardHeader>
+					<CardFooter className="flex-col items-start gap-1.5 text-sm">
+						<div className="text-xs text-muted-foreground opacity-80">
+							{data.currentMonthProfit?.monthLabel ||
+								new Date().toLocaleDateString("en-US", {
+									month: "long",
+									year: "numeric",
+								})}{" "}
+							• Click to view all months
+						</div>
+					</CardFooter>
+				</Card>
+			</Link>
+		</div>
+		</>
 	);
 }
 
