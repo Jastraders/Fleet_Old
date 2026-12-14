@@ -112,7 +112,12 @@ function RouteComponent() {
 		return vehicles.filter((v) => idSet.has(v.id));
 	}, [vehicles, selectedVehicleIds]);
 
-	const { data: monthlyStats, isLoading } = useQuery<MonthlyProfitItem[]>({
+	const {
+		data: monthlyStats,
+		isLoading,
+		isError,
+		error,
+	} = useQuery<MonthlyProfitItem[]>({
 		...orpc.analyst.analytics.monthlyProfit.queryOptions({
 			input: { vehicleIds: selectedVehicleIds },
 		}),
@@ -184,7 +189,7 @@ function RouteComponent() {
 				</div>
 
 				{/* Multi-Vehicle Filter + Breakdown Card */}
-				<Card className="shadow-xs">
+				<Card className="shadow-xs overflow-visible">
 					<CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 						<div>
 							<CardTitle className="flex items-center gap-2 text-lg font-semibold">
@@ -330,6 +335,11 @@ function RouteComponent() {
 
 						{isLoading && rows.length === 0 ? (
 							<Skeleton className="h-64 w-full rounded-lg" />
+						) : isError ? (
+							<div className="rounded-lg border border-destructive/30 bg-destructive/5 p-6 text-center text-sm text-destructive">
+								{(error as Error)?.message ||
+									"Failed to load monthly profit data. Please refresh in a moment."}
+							</div>
 						) : rows.length === 0 ? (
 							<div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
 								No monthly profit data found for the selected vehicles.
