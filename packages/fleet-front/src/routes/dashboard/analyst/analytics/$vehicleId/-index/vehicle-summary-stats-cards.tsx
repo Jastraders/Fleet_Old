@@ -178,7 +178,7 @@ function VehicleSummaryStatsCardsContent({
 			<Card className="@container/card">
 				<CardHeader>
 					<CardDescription className="flex items-center justify-between">
-						ROI
+						CapEx
 					</CardDescription>
 					<CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
 						{formatINR(data.roi.value)}
@@ -186,7 +186,7 @@ function VehicleSummaryStatsCardsContent({
 				</CardHeader>
 				<CardFooter className="flex-col items-start gap-1.5 text-sm">
 					<div className="text-xs text-muted-foreground opacity-80">
-						expenses + investment
+						total vehicle investment
 					</div>
 				</CardFooter>
 			</Card>
@@ -207,7 +207,7 @@ function VehicleSummaryStatsCardsContent({
 				</CardHeader>
 				<CardFooter className="flex-col items-start gap-1.5 text-sm">
 					<div className="text-xs text-muted-foreground opacity-80">
-						total profit − ROI value
+						total profit − CapEx
 					</div>
 				</CardFooter>
 			</Card>

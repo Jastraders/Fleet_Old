@@ -44,8 +44,8 @@ def analytics_summary(user):
     previous_profit = previous_revenue - previous_expenses
     previous_profit_percentage = (previous_profit / previous_revenue * 100) if previous_revenue else 0
 
-    current_roi = current_expenses + total_vehicle_investment
-    previous_roi = previous_expenses + total_vehicle_investment
+    current_roi = total_vehicle_investment
+    previous_roi = total_vehicle_investment
 
     return jsonify({
         "revenue": {
@@ -95,8 +95,8 @@ def orpc_analytics_summary_stats(user):
     previous_profit = previous_revenue - previous_expenses
     previous_profit_percentage = (previous_profit / previous_revenue * 100) if previous_revenue else 0
 
-    current_roi = current_expenses + total_vehicle_investment
-    previous_roi = previous_expenses + total_vehicle_investment
+    current_roi = total_vehicle_investment
+    previous_roi = total_vehicle_investment
 
     return rpc_response({
         "revenue": {
@@ -309,8 +309,8 @@ def orpc_vehicle_summary_stats(user):
     previous_profit = previous_revenue - previous_expenses
     previous_profit_percentage = (previous_profit / previous_revenue * 100) if previous_revenue else 0
 
-    current_roi = current_expenses + vehicle_investment
-    previous_roi = previous_expenses + vehicle_investment
+    current_roi = vehicle_investment
+    previous_roi = vehicle_investment
 
     return rpc_response({
         "revenue": {
