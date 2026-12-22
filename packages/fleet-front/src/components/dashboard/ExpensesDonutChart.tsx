@@ -1,38 +1,44 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { DownloadIcon } from "lucide-react";
-import { Suspense, useMemo, useRef } from "react";
-import { Pie, PieChart } from "recharts";
+import { useQuery } from "@tanstack/react-query";
+import { CalendarClockIcon, DownloadIcon } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
-	type ChartConfig,
-	ChartContainer,
-	ChartTooltip,
-} from "@/components/ui/chart";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+	Select,
+	SelectContent,
+	SelectGroup,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import useSvgExport from "@/hooks/use-svg-export";
 import { cn, formatINR } from "@/lib/utils";
 import { orpc } from "@/orpc";
+import { downloadExcelCompatibleCsv } from "@/routes/dashboard/accountant/-shared/admin-helpers";
 import type { DashboardPeriod, ExpenseCategoryStatsItem } from "./types";
 
 interface ExpensesDonutChartProps {
-	period: DashboardPeriod;
+	period?: DashboardPeriod;
 	startDate?: string;
 	endDate?: string;
 	periodLabel?: string;
 	className?: string;
 }
 
+const periodOptions = [
+	{ value: "all_time", label: "All time" },
+	{ value: "last_7d", label: "Last 7 days (Week)" },
+	{ value: "last_30d", label: "Last 30 days (Month)" },
+	{ value: "last_6m", label: "Last 6 months" },
+	{ value: "last_12m", label: "Last 12 months (Year)" },
+	{ value: "custom", label: "Custom date range" },
+] as const;
+
 function ExpensesDonutChartSkeleton({ className }: { className?: string }) {
 	return (
 		<div
 			className={cn(
-				"rounded-[20px] bg-white p-6 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.12)] sm:p-8",
+				"rounded-[20px] bg-white p-6 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.08)] sm:p-8",
 				className,
 			)}
 		>
@@ -41,163 +47,180 @@ function ExpensesDonutChartSkeleton({ className }: { className?: string }) {
 					<Skeleton className="h-7 w-56" />
 					<Skeleton className="mt-2 h-5 w-64" />
 				</div>
-				<Skeleton className="h-6 w-36" />
+				<Skeleton className="h-10 w-44" />
 			</div>
-			<div className="mt-8 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-				<div className="flex justify-center lg:col-span-5">
-					<Skeleton className="size-64 rounded-full" />
-				</div>
-				<div className="space-y-4 lg:col-span-7">
-					{Array.from({ length: 5 }).map((_, idx) => (
-						<Skeleton key={`donut-skel-${idx}`} className="h-6 w-full" />
-					))}
-				</div>
+			<div className="mt-6 space-y-3">
+				{Array.from({ length: 8 }).map((_, idx) => (
+					<Skeleton key={`bar-skel-${idx}`} className="h-9 w-full rounded-md" />
+				))}
 			</div>
 		</div>
 	);
 }
 
-function CustomTooltip({
-	active,
-	payload,
-}: {
-	active?: boolean;
-	payload?: Array<{
-		name: string;
-		value: number;
-		payload: { name: string; fill?: string };
-	}>;
-}) {
-	if (active && payload && payload.length > 0) {
-		const data = payload[0];
-		return (
-			<div className="flex items-center gap-2 rounded-lg border border-border bg-background p-2.5 shadow-md">
-				{data.payload.fill && (
-					<div
-						className="h-3 w-3 shrink-0 rounded"
-						style={{ backgroundColor: data.payload.fill }}
-					/>
-				)}
-				<div>
-					<p className="text-sm font-semibold">{data.payload.name}</p>
-					<p className="text-sm text-foreground">{formatINR(data.value)}</p>
-				</div>
-			</div>
-		);
-	}
-	return null;
-}
+export function ExpensesDonutChart({ className }: ExpensesDonutChartProps) {
+	const [period, setPeriod] = useState<DashboardPeriod>("all_time");
+	const [startDate, setStartDate] = useState<string | undefined>(undefined);
+	const [endDate, setEndDate] = useState<string | undefined>(undefined);
 
-function ExpensesDonutChartContent({
-	period,
-	startDate,
-	endDate,
-	periodLabel,
-	className,
-}: ExpensesDonutChartProps) {
-	const chartContainerRef = useRef<HTMLDivElement>(null);
+	const isDateRangeInvalid = Boolean(
+		period === "custom" && startDate && endDate && startDate > endDate,
+	);
 
-	const { data } = useSuspenseQuery({
+	const { data, isLoading } = useQuery({
 		...orpc.analyst.analytics.expensesStats.queryOptions({
-			input: { period, startDate, endDate },
+			input: {
+				period,
+				startDate: isDateRangeInvalid ? undefined : startDate,
+				endDate: isDateRangeInvalid ? undefined : endDate,
+			},
 		}),
+		placeholderData: (prev) => prev,
 	});
-	const expenseStats = data as ExpenseCategoryStatsItem[];
 
-	const { chartData, chartConfig, totalAmount } = useMemo(() => {
-		const config: ChartConfig = {
-			amount: { label: "Amount" },
-		};
-		const total = expenseStats.reduce((sum, item) => sum + item.amount, 0);
+	const expenseStats = (data as ExpenseCategoryStatsItem[] | undefined) ?? [];
 
-		const transformedData = expenseStats.map((item) => {
+	const { chartData, totalAmount, maxAmount } = useMemo(() => {
+		const sorted = [...expenseStats].sort((a, b) => b.amount - a.amount);
+		const total = sorted.reduce((sum, item) => sum + item.amount, 0);
+		const max = sorted.length > 0 ? sorted[0].amount : 0;
+
+		const transformedData = sorted.map((item) => {
 			const color = item.color.startsWith("#") ? item.color : `#${item.color}`;
-			config[item.id] = {
-				label: item.name,
-				color,
-			};
-
 			return {
 				category: item.id,
 				name: item.name,
 				amount: item.amount,
 				fill: color,
 				percentage: total > 0 ? (item.amount / total) * 100 : 0,
+				barWidthPct: max > 0 ? (item.amount / max) * 100 : 0,
 			};
 		});
 
 		return {
 			chartData: transformedData,
-			chartConfig: config,
 			totalAmount: total,
+			maxAmount: max,
 		};
 	}, [expenseStats]);
 
-	const svgRef = useRef<SVGSVGElement | null>(null);
-	const { downloadPng, downloadJpeg, downloadSvg } = useSvgExport(svgRef);
-
-	const exportWith = async (fn: () => Promise<void>) => {
-		if (!chartContainerRef.current) return;
-		const svg = chartContainerRef.current.querySelector("svg");
-		if (svg) {
-			svgRef.current = svg;
-			await fn();
+	const handlePeriodChange = (value: DashboardPeriod | null) => {
+		if (!value) return;
+		setPeriod(value);
+		if (value === "custom") {
+			const today = new Date().toISOString().split("T")[0];
+			const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+				.toISOString()
+				.split("T")[0];
+			setStartDate((prev) => prev || thirtyDaysAgo);
+			setEndDate((prev) => prev || today);
+		} else {
+			setStartDate(undefined);
+			setEndDate(undefined);
 		}
 	};
+
+	const handleDownloadCsv = () => {
+		if (chartData.length === 0) return;
+		const rows = chartData.map((entry) => ({
+			Category: entry.name,
+			Amount: entry.amount,
+			Percentage: `${entry.percentage.toFixed(1)}%`,
+		}));
+		rows.push({
+			Category: `Total (${chartData.length} categories)`,
+			Amount: totalAmount,
+			Percentage: "100.0%",
+		});
+		downloadExcelCompatibleCsv("expenses-by-category", rows);
+	};
+
+	if (isLoading && !data) {
+		return <ExpensesDonutChartSkeleton className={className} />;
+	}
 
 	return (
 		<section
 			className={cn(
-				"rounded-[20px] bg-white p-6 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.08)]",
+				"rounded-[20px] bg-white p-6 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.08)] sm:p-7",
 				className,
 			)}
 		>
 			<div className="flex flex-wrap items-start justify-between gap-4">
 				<div>
-					<h2 className="text-[20px] font-semibold leading-tight text-black sm:text-[22px]">
+					<h2 className="text-[20px] font-semibold leading-tight text-[#111827] sm:text-[22px]">
 						Expenses by Category
 					</h2>
 					<p className="mt-1 text-[14px] text-[#666] sm:text-[15px]">
 						Breakdown of expenses for selected period
 					</p>
 				</div>
-				<div className="flex items-center gap-3">
-					{periodLabel && (
-						<span className="text-[15px] font-medium text-[#111827] sm:text-[17px]">
-							{periodLabel}
-						</span>
+
+				<div className="flex flex-wrap items-center justify-end gap-2.5">
+					<Select
+						items={periodOptions}
+						value={period}
+						onValueChange={handlePeriodChange}
+					>
+						<SelectTrigger className="h-9 min-w-[165px] rounded-full border border-[#e5e7eb] bg-[#f8fafc] px-3.5 text-[13px] font-medium text-[#111827] shadow-2xs">
+							<span className="flex items-center gap-2">
+								<CalendarClockIcon className="size-4 shrink-0 text-[#545454]" />
+								<SelectValue placeholder="All time" />
+							</span>
+						</SelectTrigger>
+						<SelectContent>
+							<SelectGroup>
+								{periodOptions.map((option) => (
+									<SelectItem key={option.value} value={option.value}>
+										{option.label}
+									</SelectItem>
+								))}
+							</SelectGroup>
+						</SelectContent>
+					</Select>
+
+					{period === "custom" && (
+						<div className="flex flex-wrap items-center gap-1.5">
+							<Input
+								type="date"
+								aria-label="Start date"
+								value={startDate || ""}
+								max={endDate || undefined}
+								onChange={(e) => setStartDate(e.target.value)}
+								className={cn(
+									"h-9 w-[132px] text-xs",
+									isDateRangeInvalid &&
+										"border-destructive focus-visible:ring-destructive text-destructive",
+								)}
+							/>
+							<span className="text-xs text-muted-foreground">to</span>
+							<Input
+								type="date"
+								aria-label="End date"
+								value={endDate || ""}
+								min={startDate || undefined}
+								onChange={(e) => setEndDate(e.target.value)}
+								className={cn(
+									"h-9 w-[132px] text-xs",
+									isDateRangeInvalid &&
+										"border-destructive focus-visible:ring-destructive text-destructive",
+								)}
+							/>
+						</div>
 					)}
-					<DropdownMenu>
-						<DropdownMenuTrigger
-							render={
-								<Button
-									variant="outline"
-									size="icon"
-									aria-label="Export Expenses chart"
-									className="size-10 rounded-[10px] border-[#e5e7eb] bg-white shadow-[0px_2px_4px_rgba(0,0,0,0.08)] hover:bg-neutral-50"
-								>
-									<DownloadIcon className="size-4 text-[#1f2939]" />
-								</Button>
-							}
-						/>
-						<DropdownMenuContent align="end">
-							<DropdownMenuItem
-								onClick={() => void exportWith(downloadPng.execute)}
-							>
-								Download as PNG
-							</DropdownMenuItem>
-							<DropdownMenuItem
-								onClick={() => void exportWith(downloadJpeg.execute)}
-							>
-								Download as JPEG
-							</DropdownMenuItem>
-							<DropdownMenuItem
-								onClick={() => void exportWith(downloadSvg.execute)}
-							>
-								Download as SVG
-							</DropdownMenuItem>
-						</DropdownMenuContent>
-					</DropdownMenu>
+
+					<Button
+						type="button"
+						variant="outline"
+						size="icon"
+						disabled={chartData.length === 0}
+						onClick={handleDownloadCsv}
+						aria-label="Export Expenses by Category CSV"
+						title="Download CSV"
+						className="size-9 rounded-[10px] border-[#e5e7eb] bg-white shadow-[0px_2px_4px_rgba(0,0,0,0.06)] hover:bg-neutral-50"
+					>
+						<DownloadIcon className="size-4 text-[#1f2939]" />
+					</Button>
 				</div>
 			</div>
 
@@ -206,72 +229,61 @@ function ExpensesDonutChartContent({
 					No expenses recorded for this period.
 				</div>
 			) : (
-				<div className="mt-6 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-					<div
-						className="flex items-center justify-center lg:col-span-5"
-						ref={chartContainerRef}
-					>
-						<ChartContainer
-							id="expense-category-donut"
-							config={chartConfig}
-							className="aspect-square w-full max-w-[320px]"
-						>
-							<PieChart>
-								<ChartTooltip cursor={false} content={<CustomTooltip />} />
-								<Pie
-									data={chartData}
-									dataKey="amount"
-									nameKey="name"
-									innerRadius={72}
-									outerRadius={122}
-									strokeWidth={3}
-								/>
-							</PieChart>
-						</ChartContainer>
-					</div>
-
-					<div className="flex flex-col lg:col-span-7">
-						<div className="max-h-[300px] divide-y divide-neutral-100 overflow-y-auto pr-2 [scrollbar-width:thin]">
-							{chartData.map((entry) => (
-								<div
-									key={entry.category}
-									className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 py-2.5 text-[14px]"
-								>
-									<div className="flex min-w-0 items-center gap-3">
-										<span
-											className="size-3.5 shrink-0 rounded-[3px]"
-											style={{ backgroundColor: entry.fill }}
-										/>
-										<span className="truncate font-medium text-[#111827]">
-											{entry.name}
-										</span>
-									</div>
-									<span className="font-medium text-[#545454] tabular-nums">
-										{formatINR(entry.amount)}
-									</span>
-									<span className="w-12 text-right font-medium text-[#545454] tabular-nums">
-										{totalAmount > 0
-											? `${entry.percentage.toFixed(1)}%`
-											: "0.0%"}
+				<div className="mt-6 flex flex-col">
+					{/* Top 10 categories visible (~440px); inner scroll for remaining categories */}
+					<div className="max-h-[456px] space-y-1 overflow-y-auto pr-2 [scrollbar-width:thin]">
+						{chartData.map((entry) => (
+							<div
+								key={entry.category}
+								className="grid h-[42px] grid-cols-[minmax(120px,190px)_minmax(0,1fr)_auto_auto] items-center gap-3 rounded-lg px-2 transition-colors hover:bg-slate-50 sm:gap-5"
+							>
+								<div className="flex min-w-0 items-center gap-2.5">
+									<span
+										className="size-2.5 shrink-0 rounded-full"
+										style={{ backgroundColor: entry.fill }}
+									/>
+									<span
+										className="truncate text-[14px] font-medium text-[#111827]"
+										title={entry.name}
+									>
+										{entry.name}
 									</span>
 								</div>
-							))}
-						</div>
-						<div className="mt-3 flex items-center justify-between border-t border-neutral-200 pt-3 text-[14px] font-semibold text-[#111827]">
-							<span>Total ({chartData.length} categories)</span>
-							<span className="tabular-nums">{formatINR(totalAmount)}</span>
-						</div>
+
+								<div className="h-3 w-full overflow-hidden rounded-full bg-slate-100">
+									<div
+										className="h-full rounded-full transition-all duration-300"
+										style={{
+											width: `${maxAmount > 0 ? Math.max(entry.barWidthPct, 1.5) : 0}%`,
+											backgroundColor: entry.fill,
+										}}
+									/>
+								</div>
+
+								<span className="min-w-[80px] text-right text-[14px] font-semibold text-[#111827] tabular-nums">
+									{formatINR(entry.amount)}
+								</span>
+
+								<span className="w-12 text-right text-[13px] font-medium text-[#64748b] tabular-nums">
+									{totalAmount > 0
+										? `${entry.percentage.toFixed(1)}%`
+										: "0.0%"}
+								</span>
+							</div>
+						))}
+					</div>
+
+					<div className="mt-4 flex items-center justify-between border-t border-neutral-200 pt-3.5 text-[14px] font-semibold text-[#111827]">
+						<span className="font-medium text-[#64748b]">
+							Total ({chartData.length}{" "}
+							{chartData.length === 1 ? "category" : "categories"})
+						</span>
+						<span className="text-[16px] font-bold tabular-nums">
+							{formatINR(totalAmount)}
+						</span>
 					</div>
 				</div>
 			)}
 		</section>
-	);
-}
-
-export function ExpensesDonutChart(props: ExpensesDonutChartProps) {
-	return (
-		<Suspense fallback={<ExpensesDonutChartSkeleton className={props.className} />}>
-			<ExpensesDonutChartContent {...props} />
-		</Suspense>
 	);
 }
