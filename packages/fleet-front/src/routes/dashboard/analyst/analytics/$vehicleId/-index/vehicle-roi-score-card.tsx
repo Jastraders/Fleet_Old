@@ -31,16 +31,16 @@ interface VehicleRoiScoreCardProps extends ComponentProps<typeof Card> {
 }
 
 interface VehicleRoiStats {
-	revenuePercentage: number;
-	expensePercentage: number;
+	totalProfit: number;
+	totalInvestment: number;
 	roiPercentage: number;
-	revenue: number;
-	vehicleImpactExpense: number;
+	profitPercentage: number;
+	remainingPercentage: number;
 }
 
 const COLORS = {
-	revenue: "#22c55e",
-	expense: "#ef4444",
+	profit: "#22c55e",
+	remaining: "#e5e7eb",
 };
 
 function VehicleRoiScoreCardSkeleton({
@@ -76,11 +76,15 @@ function VehicleRoiScoreCardContent({
 
 	const chartData = useMemo(
 		() => [
-			{ name: "Revenue", value: data.revenuePercentage, fill: COLORS.revenue },
 			{
-				name: "Vehicle impact expense",
-				value: data.expensePercentage,
-				fill: COLORS.expense,
+				name: "Total Profit",
+				value: data.profitPercentage,
+				fill: COLORS.profit,
+			},
+			{
+				name: "Remaining Investment",
+				value: data.remainingPercentage,
+				fill: COLORS.remaining,
 			},
 		],
 		[data],
@@ -93,7 +97,7 @@ function VehicleRoiScoreCardContent({
 			<CardHeader className="border-b">
 				<CardTitle>ROI Score</CardTitle>
 				<CardDescription>
-					Revenue vs vehicle impact expense contribution
+					Total profit vs total initial investment
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="flex flex-1 flex-col items-center justify-center gap-4 py-6">
@@ -131,16 +135,16 @@ function VehicleRoiScoreCardContent({
 					<div className="flex items-center justify-between">
 						<div className="flex items-center gap-2">
 							<span className="h-2.5 w-2.5 rounded-full bg-[#22c55e]" />
-							Revenue
+							Total Profit
 						</div>
-						<span>{formatINR(data.revenue)}</span>
+						<span>{formatINR(data.totalProfit)}</span>
 					</div>
 					<div className="flex items-center justify-between">
 						<div className="flex items-center gap-2">
-							<span className="h-2.5 w-2.5 rounded-full bg-[#ef4444]" />
-							Vehicle impact expense
+							<span className="h-2.5 w-2.5 rounded-full bg-[#e5e7eb]" />
+							Total Initial Investment
 						</div>
-						<span>{formatINR(data.vehicleImpactExpense)}</span>
+						<span>{formatINR(data.totalInvestment)}</span>
 					</div>
 				</div>
 			</CardContent>

@@ -448,59 +448,28 @@ def orpc_vehicle_roi_stats(user):
         return rpc_response({"message": "Invalid period"}, 400)
 
     current_start, current_end, _, _ = period_date_bounds(period, start_date_str, end_date_str)
-    revenue_params: list[Any] = [vehicle_id]
-    revenue_where = ["vehicle_id = ?", "type = 'credit'"]
-    if current_start is not None:
-        revenue_where.append("SUBSTR(transaction_date, 1, 10) >= ?")
-        revenue_params.append(current_start)
-    if current_end is not None:
-        revenue_where.append("SUBSTR(transaction_date, 1, 10) <= ?")
-        revenue_params.append(current_end)
-
-    impact_params: list[Any] = [vehicle_id]
-    impact_where = [
-        "i.vehicle_id = ?",
-        "i.type = 'debit'",
-        "( ',' || c.impact || ',' ) LIKE '%,vehicle,%'",
-    ]
-    if current_start is not None:
-        impact_where.append("SUBSTR(i.transaction_date, 1, 10) >= ?")
-        impact_params.append(current_start)
-    if current_end is not None:
-        impact_where.append("SUBSTR(i.transaction_date, 1, 10) <= ?")
-        impact_params.append(current_end)
-
     with connect() as conn:
-        revenue_row = conn.execute(
-            f"""
-            SELECT COALESCE(SUM(amount), 0) AS total
-            FROM journal_entry_items
-            WHERE {' AND '.join(revenue_where)}
-            """,
-            tuple(revenue_params),
-        ).fetchone()
-        impact_row = conn.execute(
-            f"""
-            SELECT COALESCE(SUM(i.amount), 0) AS total
-            FROM journal_entry_items i
-            JOIN expense_category c ON c.id = i.expense_category_id
-            WHERE {' AND '.join(impact_where)}
-            """,
-            tuple(impact_params),
-        ).fetchone()
+        revenue = sum_amount(conn, "credit", start=current_start, end=current_end, vehicle_id=vehicle_id)
+        expenses = sum_amount(conn, "debit", start=current_start, end=current_end, vehicle_id=vehicle_id)
 
-    revenue = float(revenue_row["total"] or 0)
-    vehicle_impact_expense = float(impact_row["total"] or 0)
-    roi_percentage = ((revenue - vehicle_impact_expense) / revenue * 100) if revenue > 0 else 0
-    expense_percentage = min(max((vehicle_impact_expense / revenue * 100) if revenue > 0 else 0, 0), 100)
-    revenue_percentage = 100 - expense_percentage
+        v_row = conn.execute("SELECT * FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
+        if v_row:
+            v_serialized = serialize_vehicle_row(dict(v_row))
+            total_investment = float(v_serialized.get("investmentCharge") or 0.0)
+        else:
+            total_investment = 0.0
+
+    total_profit = revenue - expenses
+    roi_percentage = (total_profit / total_investment * 100) if total_investment > 0 else 0.0
+    profit_slice_pct = min(max(roi_percentage, 0.0), 100.0)
+    remaining_slice_pct = 100.0 - profit_slice_pct
 
     return rpc_response({
-        "revenue": revenue,
-        "vehicleImpactExpense": vehicle_impact_expense,
+        "totalProfit": total_profit,
+        "totalInvestment": total_investment,
         "roiPercentage": roi_percentage,
-        "revenuePercentage": revenue_percentage,
-        "expensePercentage": expense_percentage,
+        "profitPercentage": profit_slice_pct,
+        "remainingPercentage": remaining_slice_pct,
     })
 
 
