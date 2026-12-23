@@ -43,6 +43,7 @@ import { Route as DashboardAccountantJournalEntriesNewIndexRouteImport } from '.
 import { Route as DashboardAccountantJournalEntriesEntryIdIndexRouteImport } from './routes/dashboard/accountant/journal-entries/$entryId/index'
 import { Route as DashboardAccountantDriversDriverIdIndexRouteImport } from './routes/dashboard/accountant/drivers/$driverId/index'
 import { Route as DashboardAccountantBataBataIdIndexRouteImport } from './routes/dashboard/accountant/bata/$bataId/index'
+import { Route as DashboardAnalystAnalyticsVehicleIdPaybackPeriodRouteImport } from './routes/dashboard/analyst/analytics/$vehicleId/payback-period'
 import { Route as DashboardAnalystAnalyticsVehicleIdMonthlyProfitRouteImport } from './routes/dashboard/analyst/analytics/$vehicleId/monthly-profit'
 
 const DashboardRouteRoute = DashboardRouteRouteImport.update({
@@ -246,6 +247,12 @@ const DashboardAccountantBataBataIdIndexRoute =
     path: '/$bataId/',
     getParentRoute: () => DashboardAccountantBataRouteRoute,
   } as any)
+const DashboardAnalystAnalyticsVehicleIdPaybackPeriodRoute =
+  DashboardAnalystAnalyticsVehicleIdPaybackPeriodRouteImport.update({
+    id: '/analyst/analytics/$vehicleId/payback-period',
+    path: '/analyst/analytics/$vehicleId/payback-period',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 const DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute =
   DashboardAnalystAnalyticsVehicleIdMonthlyProfitRouteImport.update({
     id: '/analyst/analytics/$vehicleId/monthly-profit',
@@ -282,6 +289,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/analyst/analytics/': typeof DashboardAnalystAnalyticsIndexRoute
   '/dashboard/general/notifications/': typeof DashboardGeneralNotificationsIndexRoute
   '/dashboard/analyst/analytics/$vehicleId/monthly-profit': typeof DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute
+  '/dashboard/analyst/analytics/$vehicleId/payback-period': typeof DashboardAnalystAnalyticsVehicleIdPaybackPeriodRoute
   '/dashboard/accountant/bata/$bataId/': typeof DashboardAccountantBataBataIdIndexRoute
   '/dashboard/accountant/drivers/$driverId/': typeof DashboardAccountantDriversDriverIdIndexRoute
   '/dashboard/accountant/journal-entries/$entryId/': typeof DashboardAccountantJournalEntriesEntryIdIndexRoute
@@ -307,6 +315,7 @@ export interface FileRoutesByTo {
   '/dashboard/analyst/analytics': typeof DashboardAnalystAnalyticsIndexRoute
   '/dashboard/general/notifications': typeof DashboardGeneralNotificationsIndexRoute
   '/dashboard/analyst/analytics/$vehicleId/monthly-profit': typeof DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute
+  '/dashboard/analyst/analytics/$vehicleId/payback-period': typeof DashboardAnalystAnalyticsVehicleIdPaybackPeriodRoute
   '/dashboard/accountant/bata/$bataId': typeof DashboardAccountantBataBataIdIndexRoute
   '/dashboard/accountant/drivers/$driverId': typeof DashboardAccountantDriversDriverIdIndexRoute
   '/dashboard/accountant/journal-entries/$entryId': typeof DashboardAccountantJournalEntriesEntryIdIndexRoute
@@ -345,6 +354,7 @@ export interface FileRoutesById {
   '/dashboard/analyst/analytics/': typeof DashboardAnalystAnalyticsIndexRoute
   '/dashboard/general/notifications/': typeof DashboardGeneralNotificationsIndexRoute
   '/dashboard/analyst/analytics/$vehicleId/monthly-profit': typeof DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute
+  '/dashboard/analyst/analytics/$vehicleId/payback-period': typeof DashboardAnalystAnalyticsVehicleIdPaybackPeriodRoute
   '/dashboard/accountant/bata/$bataId/': typeof DashboardAccountantBataBataIdIndexRoute
   '/dashboard/accountant/drivers/$driverId/': typeof DashboardAccountantDriversDriverIdIndexRoute
   '/dashboard/accountant/journal-entries/$entryId/': typeof DashboardAccountantJournalEntriesEntryIdIndexRoute
@@ -384,6 +394,7 @@ export interface FileRouteTypes {
     | '/dashboard/analyst/analytics/'
     | '/dashboard/general/notifications/'
     | '/dashboard/analyst/analytics/$vehicleId/monthly-profit'
+    | '/dashboard/analyst/analytics/$vehicleId/payback-period'
     | '/dashboard/accountant/bata/$bataId/'
     | '/dashboard/accountant/drivers/$driverId/'
     | '/dashboard/accountant/journal-entries/$entryId/'
@@ -409,6 +420,7 @@ export interface FileRouteTypes {
     | '/dashboard/analyst/analytics'
     | '/dashboard/general/notifications'
     | '/dashboard/analyst/analytics/$vehicleId/monthly-profit'
+    | '/dashboard/analyst/analytics/$vehicleId/payback-period'
     | '/dashboard/accountant/bata/$bataId'
     | '/dashboard/accountant/drivers/$driverId'
     | '/dashboard/accountant/journal-entries/$entryId'
@@ -446,6 +458,7 @@ export interface FileRouteTypes {
     | '/dashboard/analyst/analytics/'
     | '/dashboard/general/notifications/'
     | '/dashboard/analyst/analytics/$vehicleId/monthly-profit'
+    | '/dashboard/analyst/analytics/$vehicleId/payback-period'
     | '/dashboard/accountant/bata/$bataId/'
     | '/dashboard/accountant/drivers/$driverId/'
     | '/dashboard/accountant/journal-entries/$entryId/'
@@ -700,6 +713,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardAccountantBataBataIdIndexRouteImport
       parentRoute: typeof DashboardAccountantBataRouteRoute
     }
+    '/dashboard/analyst/analytics/$vehicleId/payback-period': {
+      id: '/dashboard/analyst/analytics/$vehicleId/payback-period'
+      path: '/analyst/analytics/$vehicleId/payback-period'
+      fullPath: '/dashboard/analyst/analytics/$vehicleId/payback-period'
+      preLoaderRoute: typeof DashboardAnalystAnalyticsVehicleIdPaybackPeriodRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/analyst/analytics/$vehicleId/monthly-profit': {
       id: '/dashboard/analyst/analytics/$vehicleId/monthly-profit'
       path: '/analyst/analytics/$vehicleId/monthly-profit'
@@ -903,6 +923,7 @@ interface DashboardRouteRouteChildren {
   DashboardAnalystAnalyticsMonthlyProfitRoute: typeof DashboardAnalystAnalyticsMonthlyProfitRoute
   DashboardAnalystAnalyticsIndexRoute: typeof DashboardAnalystAnalyticsIndexRoute
   DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute: typeof DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute
+  DashboardAnalystAnalyticsVehicleIdPaybackPeriodRoute: typeof DashboardAnalystAnalyticsVehicleIdPaybackPeriodRoute
   DashboardAnalystAnalyticsVehicleIdIndexRoute: typeof DashboardAnalystAnalyticsVehicleIdIndexRoute
 }
 
@@ -932,6 +953,8 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardAnalystAnalyticsIndexRoute: DashboardAnalystAnalyticsIndexRoute,
   DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute:
     DashboardAnalystAnalyticsVehicleIdMonthlyProfitRoute,
+  DashboardAnalystAnalyticsVehicleIdPaybackPeriodRoute:
+    DashboardAnalystAnalyticsVehicleIdPaybackPeriodRoute,
   DashboardAnalystAnalyticsVehicleIdIndexRoute:
     DashboardAnalystAnalyticsVehicleIdIndexRoute,
 }

@@ -283,90 +283,100 @@ function VehicleSummaryStatsCardsContent({
 				const progressPct = pb?.recoveryProgressPct ?? 0;
 
 				return (
-					<Card
-						className={`@container/card border-2 shadow-sm ${
-							isRecovered
-								? "border-emerald-400/70 bg-linear-to-br from-emerald-50/90 via-white to-teal-50/60"
-								: "border-amber-400/80 bg-linear-to-br from-amber-50/90 via-white to-orange-50/70"
-						}`}
+					<Link
+						to="/dashboard/analyst/analytics/$vehicleId/payback-period"
+						params={{ vehicleId }}
+						className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					>
-						<CardHeader className="pb-2">
-							<CardDescription className="flex items-center justify-between gap-2 font-semibold text-foreground/80">
-								<span className="flex items-center gap-1.5">
-									<ClockIcon
-										className={`h-4 w-4 ${
-											isRecovered ? "text-emerald-600" : "text-amber-600"
-										}`}
-									/>
-									Payback Period (in months)
-								</span>
-								<Badge
-									variant="outline"
-									className={
+						<Card
+							className={`@container/card h-full cursor-pointer border-2 shadow-sm transition-all hover:shadow-md ${
+								isRecovered
+									? "border-emerald-400/70 bg-linear-to-br from-emerald-50/90 via-white to-teal-50/60 hover:border-emerald-500"
+									: "border-amber-400/80 bg-linear-to-br from-amber-50/90 via-white to-orange-50/70 hover:border-amber-500"
+							}`}
+						>
+							<CardHeader className="pb-2">
+								<CardDescription className="flex items-center justify-between gap-2 font-semibold text-foreground/80">
+									<span className="flex items-center gap-1.5">
+										<ClockIcon
+											className={`h-4 w-4 ${
+												isRecovered ? "text-emerald-600" : "text-amber-600"
+											}`}
+										/>
+										Payback Period (in months)
+									</span>
+									<Badge
+										variant="outline"
+										className={
+											isRecovered
+												? "border-emerald-300 bg-emerald-100/80 text-emerald-800"
+												: isRecovering
+													? "border-amber-300 bg-amber-100/80 text-amber-800"
+													: "border-rose-300 bg-rose-100/80 text-rose-800"
+										}
+									>
+										{isRecovered
+											? "Recovered"
+											: isRecovering && pb?.estimatedBreakeven
+												? `Est. ${pb.estimatedBreakeven}`
+												: status === "no_investment"
+													? "No CapEx"
+													: "Needs Profit"}
+									</Badge>
+								</CardDescription>
+								<CardTitle
+									className={`text-2xl font-bold tabular-nums @[250px]/card:text-3xl ${
 										isRecovered
-											? "border-emerald-300 bg-emerald-100/80 text-emerald-800"
+											? "text-emerald-700"
 											: isRecovering
-												? "border-amber-300 bg-amber-100/80 text-amber-800"
-												: "border-rose-300 bg-rose-100/80 text-rose-800"
-									}
+												? "text-amber-700"
+												: "text-destructive"
+									}`}
 								>
-									{isRecovered
-										? "Recovered"
-										: isRecovering && pb?.estimatedBreakeven
-											? `Est. ${pb.estimatedBreakeven}`
-											: status === "no_investment"
-												? "No CapEx"
-												: "Needs Profit"}
-								</Badge>
-							</CardDescription>
-							<CardTitle
-								className={`text-2xl font-bold tabular-nums @[250px]/card:text-3xl ${
-									isRecovered
-										? "text-emerald-700"
-										: isRecovering
-											? "text-amber-700"
-											: "text-destructive"
-								}`}
-							>
-								{monthsText}
-							</CardTitle>
-						</CardHeader>
-						<CardFooter className="flex-col items-stretch gap-2 pt-1 text-xs">
-							{/* Recovery Progress Bar */}
-							<div className="space-y-1">
-								<div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
-									<span>Capital Recovered</span>
-									<span className="font-semibold text-foreground tabular-nums">
-										{progressPct}%
+									{monthsText}
+								</CardTitle>
+							</CardHeader>
+							<CardFooter className="flex-col items-stretch gap-2 pt-1 text-xs">
+								{/* Recovery Progress Bar */}
+								<div className="space-y-1">
+									<div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+										<span>Capital Recovered</span>
+										<span className="font-semibold text-foreground tabular-nums">
+											{progressPct}%
+										</span>
+									</div>
+									<div className="h-1.5 w-full overflow-hidden rounded-full bg-black/10">
+										<div
+											className={`h-full rounded-full transition-all duration-300 ${
+												isRecovered ? "bg-emerald-500" : "bg-amber-500"
+											}`}
+											style={{ width: `${progressPct}%` }}
+										/>
+									</div>
+								</div>
+
+								{/* Detailed Breakdown */}
+								<div className="grid grid-cols-2 gap-x-3 gap-y-0.5 border-t border-black/10 pt-1.5 text-[11px] text-muted-foreground">
+									<span>
+										Avg/mo ({pb?.monthsCount ?? 0}m):{" "}
+										<strong className="text-foreground tabular-nums">
+											{formatINR(pb?.avgMonthlyProfit ?? 0)}
+										</strong>
+									</span>
+									<span className="text-right">
+										Remaining:{" "}
+										<strong className="text-foreground tabular-nums">
+											{formatINR(pb?.remainingAmount ?? 0)}
+										</strong>
 									</span>
 								</div>
-								<div className="h-1.5 w-full overflow-hidden rounded-full bg-black/10">
-									<div
-										className={`h-full rounded-full transition-all duration-300 ${
-											isRecovered ? "bg-emerald-500" : "bg-amber-500"
-										}`}
-										style={{ width: `${progressPct}%` }}
-									/>
+								<div className="flex items-center justify-end gap-1 text-[11px] font-medium text-amber-800/80">
+									<span>Click for monthly breakdown & graph</span>
+									<ArrowRightIcon className="h-3 w-3" />
 								</div>
-							</div>
-
-							{/* Detailed Breakdown */}
-							<div className="grid grid-cols-2 gap-x-3 gap-y-0.5 border-t border-black/10 pt-1.5 text-[11px] text-muted-foreground">
-								<span>
-									Avg/mo ({pb?.monthsCount ?? 0}m):{" "}
-									<strong className="text-foreground tabular-nums">
-										{formatINR(pb?.avgMonthlyProfit ?? 0)}
-									</strong>
-								</span>
-								<span className="text-right">
-									Remaining:{" "}
-									<strong className="text-foreground tabular-nums">
-										{formatINR(pb?.remainingAmount ?? 0)}
-									</strong>
-								</span>
-							</div>
-						</CardFooter>
-					</Card>
+							</CardFooter>
+						</Card>
+					</Link>
 				);
 			})()}
 		</div>
