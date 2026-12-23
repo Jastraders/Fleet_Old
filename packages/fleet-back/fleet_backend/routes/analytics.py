@@ -1,3 +1,4 @@
+import math
 from datetime import datetime
 from typing import Any
 
@@ -304,6 +305,25 @@ def orpc_vehicle_summary_stats(user):
         ).fetchone()
         current_month_profit = float(month_row["revenue"] or 0) - float(month_row["expenses"] or 0) if month_row else 0.0
 
+        pb_where = ["vehicle_id = ?"]
+        pb_params: list[Any] = [vehicle_id]
+        if current_start is not None:
+            pb_where.append("SUBSTR(transaction_date, 1, 10) >= ?")
+            pb_params.append(current_start)
+        if current_end is not None:
+            pb_where.append("SUBSTR(transaction_date, 1, 10) <= ?")
+            pb_params.append(current_end)
+
+        pb_row = conn.execute(
+            f"""
+            SELECT COUNT(DISTINCT SUBSTR(transaction_date, 1, 7)) AS months_count
+            FROM journal_entry_items
+            WHERE {' AND '.join(pb_where)}
+            """,
+            tuple(pb_params),
+        ).fetchone()
+        n_months = int(pb_row["months_count"] or 0) if pb_row else 0
+
     current_profit = current_revenue - current_expenses
     current_profit_percentage = (current_profit / current_revenue * 100) if current_revenue else 0
     previous_profit = previous_revenue - previous_expenses
@@ -311,6 +331,34 @@ def orpc_vehicle_summary_stats(user):
 
     current_roi = vehicle_investment
     previous_roi = vehicle_investment
+
+    avg_monthly_profit = (current_profit / n_months) if n_months > 0 else 0.0
+    remaining_to_recover = max(vehicle_investment - current_profit, 0.0)
+    recovery_progress_pct = (
+        min(max((current_profit / vehicle_investment) * 100.0, 0.0), 100.0)
+        if vehicle_investment > 0
+        else (100.0 if current_profit > 0 else 0.0)
+    )
+
+    if vehicle_investment <= 0:
+        months_to_recover = 0.0
+        payback_status = "no_investment"
+        estimated_breakeven_label = None
+    elif remaining_to_recover <= 0:
+        months_to_recover = 0.0
+        payback_status = "recovered"
+        estimated_breakeven_label = "Recovered"
+    elif avg_monthly_profit > 0:
+        months_to_recover = round(remaining_to_recover / avg_monthly_profit, 1)
+        payback_status = "recovering"
+        total_months_ahead = math.ceil(months_to_recover)
+        target_year = now_dt.year + (now_dt.month - 1 + total_months_ahead) // 12
+        target_month = (now_dt.month - 1 + total_months_ahead) % 12 + 1
+        estimated_breakeven_label = datetime(target_year, target_month, 1).strftime("%b %Y")
+    else:
+        months_to_recover = None
+        payback_status = "unprofitable"
+        estimated_breakeven_label = None
 
     return rpc_response({
         "revenue": {
@@ -336,6 +384,17 @@ def orpc_vehicle_summary_stats(user):
         "currentMonthProfit": {
             "value": current_month_profit,
             "monthLabel": month_label,
+        },
+        "paybackPeriod": {
+            "monthsToRecover": months_to_recover,
+            "totalInvestment": vehicle_investment,
+            "totalProfit": current_profit,
+            "monthsCount": n_months,
+            "avgMonthlyProfit": round(avg_monthly_profit, 2),
+            "remainingAmount": round(remaining_to_recover, 2),
+            "recoveryProgressPct": round(recovery_progress_pct, 1),
+            "status": payback_status,
+            "estimatedBreakeven": estimated_breakeven_label,
         },
     })
 

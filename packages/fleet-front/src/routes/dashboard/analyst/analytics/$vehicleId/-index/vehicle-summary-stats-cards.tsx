@@ -1,6 +1,11 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowRightIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
+import {
+	ArrowRightIcon,
+	ClockIcon,
+	TrendingDownIcon,
+	TrendingUpIcon,
+} from "lucide-react";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -36,6 +41,18 @@ interface VehicleSummaryStatValue {
 	change: number | null;
 }
 
+interface PaybackPeriodData {
+	monthsToRecover: number | null;
+	totalInvestment: number;
+	totalProfit: number;
+	monthsCount: number;
+	avgMonthlyProfit: number;
+	remainingAmount: number;
+	recoveryProgressPct: number;
+	status: "recovered" | "recovering" | "unprofitable" | "no_investment";
+	estimatedBreakeven: string | null;
+}
+
 interface VehicleSummaryStatsData {
 	revenue: VehicleSummaryStatValue;
 	expenses: VehicleSummaryStatValue;
@@ -45,6 +62,7 @@ interface VehicleSummaryStatsData {
 		value: number;
 		monthLabel: string;
 	};
+	paybackPeriod?: PaybackPeriodData;
 }
 
 function getPeriodDescription(period: Period): string {
@@ -191,7 +209,7 @@ function VehicleSummaryStatsCardsContent({
 				</CardFooter>
 			</Card>
 		</div>
-		<div className="*:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card mt-4 grid grid-cols-1 gap-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:shadow-xs @xl/main:grid-cols-2">
+		<div className="*:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card mt-4 grid grid-cols-1 gap-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:shadow-xs @xl/main:grid-cols-3">
 			<Card className="@container/card">
 				<CardHeader>
 					<CardDescription className="flex items-center justify-between">
@@ -248,6 +266,109 @@ function VehicleSummaryStatsCardsContent({
 					</CardFooter>
 				</Card>
 			</Link>
+
+			{(() => {
+				const pb = data.paybackPeriod;
+				const status = pb?.status ?? "unprofitable";
+				const isRecovered = status === "recovered";
+				const isRecovering = status === "recovering";
+				const monthsText =
+					status === "no_investment"
+						? "0 Months"
+						: isRecovered
+							? "0 Months"
+							: pb?.monthsToRecover !== null && pb?.monthsToRecover !== undefined
+								? `${pb.monthsToRecover} ${pb.monthsToRecover === 1 ? "Month" : "Months"}`
+								: "N/A";
+				const progressPct = pb?.recoveryProgressPct ?? 0;
+
+				return (
+					<Card
+						className={`@container/card border-2 shadow-sm ${
+							isRecovered
+								? "border-emerald-400/70 bg-linear-to-br from-emerald-50/90 via-white to-teal-50/60"
+								: "border-amber-400/80 bg-linear-to-br from-amber-50/90 via-white to-orange-50/70"
+						}`}
+					>
+						<CardHeader className="pb-2">
+							<CardDescription className="flex items-center justify-between gap-2 font-semibold text-foreground/80">
+								<span className="flex items-center gap-1.5">
+									<ClockIcon
+										className={`h-4 w-4 ${
+											isRecovered ? "text-emerald-600" : "text-amber-600"
+										}`}
+									/>
+									Payback Period (in months)
+								</span>
+								<Badge
+									variant="outline"
+									className={
+										isRecovered
+											? "border-emerald-300 bg-emerald-100/80 text-emerald-800"
+											: isRecovering
+												? "border-amber-300 bg-amber-100/80 text-amber-800"
+												: "border-rose-300 bg-rose-100/80 text-rose-800"
+									}
+								>
+									{isRecovered
+										? "Recovered"
+										: isRecovering && pb?.estimatedBreakeven
+											? `Est. ${pb.estimatedBreakeven}`
+											: status === "no_investment"
+												? "No CapEx"
+												: "Needs Profit"}
+								</Badge>
+							</CardDescription>
+							<CardTitle
+								className={`text-2xl font-bold tabular-nums @[250px]/card:text-3xl ${
+									isRecovered
+										? "text-emerald-700"
+										: isRecovering
+											? "text-amber-700"
+											: "text-destructive"
+								}`}
+							>
+								{monthsText}
+							</CardTitle>
+						</CardHeader>
+						<CardFooter className="flex-col items-stretch gap-2 pt-1 text-xs">
+							{/* Recovery Progress Bar */}
+							<div className="space-y-1">
+								<div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+									<span>Capital Recovered</span>
+									<span className="font-semibold text-foreground tabular-nums">
+										{progressPct}%
+									</span>
+								</div>
+								<div className="h-1.5 w-full overflow-hidden rounded-full bg-black/10">
+									<div
+										className={`h-full rounded-full transition-all duration-300 ${
+											isRecovered ? "bg-emerald-500" : "bg-amber-500"
+										}`}
+										style={{ width: `${progressPct}%` }}
+									/>
+								</div>
+							</div>
+
+							{/* Detailed Breakdown */}
+							<div className="grid grid-cols-2 gap-x-3 gap-y-0.5 border-t border-black/10 pt-1.5 text-[11px] text-muted-foreground">
+								<span>
+									Avg/mo ({pb?.monthsCount ?? 0}m):{" "}
+									<strong className="text-foreground tabular-nums">
+										{formatINR(pb?.avgMonthlyProfit ?? 0)}
+									</strong>
+								</span>
+								<span className="text-right">
+									Remaining:{" "}
+									<strong className="text-foreground tabular-nums">
+										{formatINR(pb?.remainingAmount ?? 0)}
+									</strong>
+								</span>
+							</div>
+						</CardFooter>
+					</Card>
+				);
+			})()}
 		</div>
 		</>
 	);
